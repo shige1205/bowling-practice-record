@@ -1,0 +1,1642 @@
+<!DOCTYPE html>  
+<html lang="ja" class="dark">  
+<head>  
+  <meta charset="UTF-8" />  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />  
+  <title>BOWL NOTE - スペア＆練習記録</title>  
+  <script src="https://cdn.tailwindcss.com"></script>  
+  <link rel="preconnect" href="https://fonts.googleapis.com">  
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">  
+  <script>  
+    tailwind.config = {  
+      darkMode: 'class',  
+      theme: {  
+        extend: {  
+          fontFamily: {  
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],  
+          },  
+          colors: {  
+            lane: {  
+              950: '#090d16',  
+              900: '#0f172a',  
+              800: '#1e293b',  
+              700: '#334155',  
+            }  
+          }  
+        }  
+      }  
+    };  
+  </script>  
+  <style>  
+    * {  
+      -webkit-tap-highlight-color: transparent;  
+      user-select: none;  
+    }  
+    input, textarea, select {  
+      user-select: auto;  
+    }  
+    body {  
+      background-color: #090d16;  
+      color: #f8fafc;  
+      overscroll-behavior-y: none;  
+    }  
+    .pin-btn {  
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;  
+    }  
+    .pin-btn:active {  
+      transform: scale(0.9);  
+    }  
+    .pin-standing {  
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e2e8f0 70%, #94a3b8 100%);  
+      color: #0f172a;  
+      border: 2px solid #38bdf8;  
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.55), inset 0 -3px 6px rgba(15, 23, 42, 0.25);  
+    }  
+    .pin-fallen {  
+      background: #162033;  
+      color: #475569;  
+      border: 2px solid #1e293b;  
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);  
+    }  
+    .no-scrollbar::-webkit-scrollbar {  
+      display: none;  
+    }  
+    .no-scrollbar {  
+      -ms-overflow-style: none;  
+      scrollbar-width: none;  
+    }  
+    @keyframes popIn {  
+      0% { transform: scale(0.94); opacity: 0; }  
+      100% { transform: scale(1); opacity: 1; }  
+    }  
+    .animate-pop {  
+      animation: popIn 0.18s ease-out forwards;  
+    }  
+  </style>  
+</head>  
+<body class="min-h-screen flex justify-center bg-lane-950 text-slate-100 font-sans">  
+  
+  <!-- アプリ全体コンテナ -->  
+  <div class="w-full max-w-[480px] min-h-screen flex flex-col bg-lane-900/60 border-x border-slate-800/80 relative pb-24">  
+  
+    <!-- トースト通知 -->  
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[440px] pointer-events-none flex flex-col gap-2"></div>  
+  
+    <!-- カスタム確認モーダル -->  
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">  
+      <div class="bg-lane-800 border border-slate-700 rounded-2xl p-5 w-full max-w-[360px] shadow-2xl animate-pop">  
+        <h3 id="confirm-title" class="text-lg font-bold text-white mb-2">確認</h3>  
+        <p id="confirm-message" class="text-sm text-slate-300 leading-relaxed mb-5"></p>  
+        <div class="flex gap-3">  
+          <button id="confirm-cancel-btn" class="flex-1 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-sm transition active:scale-95">  
+            キャンセル  
+          </button>  
+          <button id="confirm-ok-btn" class="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition active:scale-95 shadow-lg shadow-rose-900/40">  
+            実行する  
+          </button>  
+        </div>  
+      </div>  
+    </div>  
+  
+    <!-- ========================================== -->  
+    <!-- 画面0：目次ページ（ホームメニュー画面）       -->  
+    <!-- ========================================== -->  
+    <main id="tab-home" class="flex-1 flex flex-col p-4 gap-4 animate-pop">  
+      <!-- アプリブランドヘッダー -->  
+      <header class="pt-2 pb-1 flex items-center justify-between">  
+        <div>  
+          <div class="flex items-center gap-2">  
+            <span class="w-3 h-3 rounded-full bg-gradient-to-tr from-sky-400 to-emerald-400 shadow-md shadow-sky-500/50"></span>  
+            <span class="text-xs font-black tracking-widest text-sky-400 uppercase">BOWLING SPARE TRACKER</span>  
+          </div>  
+          <h1 class="text-2xl font-black tracking-tight text-white mt-0.5">BOWL NOTE</h1>  
+        </div>  
+        <div class="text-right">  
+          <span id="home-date-badge" class="inline-block px-3 py-1 rounded-full bg-slate-800/90 border border-slate-700/80 text-xs font-bold text-slate-300">  
+            ----/--/--  
+          </span>  
+        </div>  
+      </header>  
+  
+      <!-- 本日のコンパクトサマリーカード -->  
+      <section class="bg-gradient-to-br from-slate-800 via-slate-800/90 to-slate-900 border border-slate-700/80 rounded-2xl p-4 shadow-xl">  
+        <div class="flex items-center justify-between mb-2.5">  
+          <span class="text-xs font-black text-slate-300 tracking-wider flex items-center gap-1.5">  
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>  
+            本日のコンディション・実績  
+          </span>  
+          <span id="home-split-mode-badge" class="text-[10px] font-bold text-slate-400 bg-slate-950/70 px-2 py-0.5 rounded-md border border-slate-700/60">  
+            全スペア機会集計  
+          </span>  
+        </div>  
+  
+        <div class="grid grid-cols-2 gap-3">  
+          <!-- 今日の通常スペア率 -->  
+          <div class="bg-slate-950/65 border border-slate-800 rounded-xl p-3">  
+            <span class="text-[11px] font-bold text-slate-400 block">今日のスペア率</span>  
+            <div class="flex items-baseline gap-1.5 mt-1">  
+              <span id="home-today-rate" class="text-2xl font-black text-sky-400">---%</span>  
+              <span id="home-today-frac" class="text-xs font-bold text-slate-400">(0/0)</span>  
+            </div>  
+          </div>  
+  
+          <!-- 今日の練習実施数 -->  
+          <div class="bg-slate-950/65 border border-slate-800 rounded-xl p-3">  
+            <span class="text-[11px] font-bold text-slate-400 block">今日の練習セット</span>  
+            <div class="flex items-baseline gap-1.5 mt-1">  
+              <span id="home-today-practice-sets" class="text-2xl font-black text-emerald-400">0</span>  
+              <span id="home-today-practice-balls" class="text-xs font-bold text-slate-400">セット (0球)</span>  
+            </div>  
+          </div>  
+        </div>  
+      </section>  
+  
+      <!-- 目次メニューカード一覧 -->  
+      <section class="flex flex-col gap-3 flex-1 justify-center">  
+        <span class="text-xs font-extrabold text-slate-400 tracking-wider px-1">メニューを選択してください</span>  
+  
+        <!-- メニュー1：通常記録（ゲーム・実戦） -->  
+        <button type="button" data-go-tab="game" class="menu-card-btn group w-full text-left bg-gradient-to-r from-slate-800/95 to-slate-800/70 hover:from-sky-950/80 hover:to-slate-800 border border-slate-700/90 hover:border-sky-500/60 rounded-2xl p-4 shadow-lg transition active:scale-[0.98] flex items-center gap-4">  
+          <div class="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">  
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>  
+          </div>  
+          <div class="flex-1 min-w-0">  
+            <div class="flex items-center gap-2">  
+              <span class="text-[10px] font-black px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">GAME</span>  
+              <h2 class="text-base font-black text-white truncate">通常記録（ゲーム・実戦）</h2>  
+            </div>  
+            <p class="text-xs text-slate-400 mt-1 leading-relaxed">1投目の残りピン選択とスペア可否（○ / ✖︎）を記録して本日のカバー率を算出</p>  
+          </div>  
+          <svg class="w-5 h-5 text-slate-500 group-hover:text-sky-400 group-hover:translate-x-0.5 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>  
+        </button>  
+  
+        <!-- メニュー2：練習モード（10ピン等） -->  
+        <button type="button" data-go-tab="practice" class="menu-card-btn group w-full text-left bg-gradient-to-r from-slate-800/95 to-slate-800/70 hover:from-emerald-950/80 hover:to-slate-800 border border-slate-700/90 hover:border-emerald-500/60 rounded-2xl p-4 shadow-lg transition active:scale-[0.98] flex items-center gap-4">  
+          <div class="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">  
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>  
+          </div>  
+          <div class="flex-1 min-w-0">  
+            <div class="flex items-center gap-2">  
+              <span class="text-[10px] font-black px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">DRILL</span>  
+              <h2 class="text-base font-black text-white truncate">練習モード（10ピン等）</h2>  
+            </div>  
+            <p class="text-xs text-slate-400 mt-1 leading-relaxed">狙うピンと試行回数（10〜50回・自由設定）を選んで反復成功率を計測</p>  
+          </div>  
+          <svg class="w-5 h-5 text-slate-500 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>  
+        </button>  
+  
+        <!-- メニュー3：履歴・データ分析 -->  
+        <button type="button" data-go-tab="history" class="menu-card-btn group w-full text-left bg-gradient-to-r from-slate-800/95 to-slate-800/70 hover:from-amber-950/60 hover:to-slate-800 border border-slate-700/90 hover:border-amber-500/60 rounded-2xl p-4 shadow-lg transition active:scale-[0.98] flex items-center gap-4">  
+          <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">  
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>  
+          </div>  
+          <div class="flex-1 min-w-0">  
+            <div class="flex items-center gap-2">  
+              <span class="text-[10px] font-black px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">STATS</span>  
+              <h2 class="text-base font-black text-white truncate">履歴・データ分析</h2>  
+            </div>  
+            <p class="text-xs text-slate-400 mt-1 leading-relaxed">日別成績・ピン別カバー率ランキング・スプリット除外分析・バックアップ</p>  
+          </div>  
+          <svg class="w-5 h-5 text-slate-500 group-hover:text-amber-400 group-hover:translate-x-0.5 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>  
+        </button>  
+      </section>  
+  
+      <!-- フッターヒント -->  
+      <footer class="text-center pt-1">  
+        <p class="text-[11px] text-slate-500">データは端末内に自動保存されます • ホーム画面追加対応</p>  
+      </footer>  
+    </main>  
+  
+    <!-- ========================================== -->  
+    <!-- 画面1：通常記録（ゲームモード）              -->  
+    <!-- ========================================== -->  
+    <main id="tab-game" class="hidden flex-1 flex-col p-4 gap-3.5">  
+      <!-- トップナビゲーションバー（「＜ 目次へ」＋ゲーム選択） -->  
+      <div class="flex items-center justify-between gap-2">  
+        <button type="button" data-go-tab="home" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">  
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>  
+          <span>目次へ</span>  
+        </button>  
+  
+        <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700/80 rounded-xl px-2.5 py-1">  
+          <label for="game-number-select" class="text-[11px] font-bold text-slate-400">ゲーム:</label>  
+          <select id="game-number-select" class="bg-transparent text-xs font-black text-sky-300 focus:outline-none cursor-pointer">  
+            <option value="" class="bg-slate-900">指定なし</option>  
+            <option value="1" class="bg-slate-900">1G目</option>  
+            <option value="2" class="bg-slate-900">2G目</option>  
+            <option value="3" class="bg-slate-900">3G目</option>  
+            <option value="4" class="bg-slate-900">4G目</option>  
+            <option value="5" class="bg-slate-900">5G目</option>  
+            <option value="6" class="bg-slate-900">6G目</option>  
+            <option value="7" class="bg-slate-900">7G目</option>  
+            <option value="8" class="bg-slate-900">8G目</option>  
+            <option value="9" class="bg-slate-900">9G目</option>  
+            <option value="10" class="bg-slate-900">10G目</option>  
+          </select>  
+        </div>  
+      </div>  
+  
+      <!-- 上部ステータスバー：本日のカバー率 & スプリット除外トグル -->  
+      <header class="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 rounded-2xl p-4 shadow-lg">  
+        <div class="flex items-center justify-between mb-1">  
+          <div class="flex items-center gap-2">  
+            <span class="inline-block w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>  
+            <span class="text-xs font-bold tracking-wider text-slate-400 uppercase" id="today-date-label">TODAY'S SPARE RATE</span>  
+          </div>  
+          <!-- スプリット除外トグル -->  
+          <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-950/60 px-2.5 py-1 rounded-full border border-slate-700/70">  
+            <span class="text-[11px] font-bold text-slate-300">スプリット除外</span>  
+            <input type="checkbox" id="game-exclude-split" class="sr-only peer" />  
+            <div class="w-8 h-4 bg-slate-700 rounded-full peer peer-checked:bg-sky-500 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div>  
+          </label>  
+        </div>  
+  
+        <div class="flex items-baseline justify-between mt-1">  
+          <div class="flex items-baseline gap-2">  
+            <span id="today-rate-value" class="text-4xl font-black tracking-tight text-sky-400">---%</span>  
+            <span id="today-rate-fraction" class="text-sm font-bold text-slate-400">(0 / 0)</span>  
+          </div>  
+          <div class="text-right">  
+            <span id="today-split-note" class="text-[11px] text-slate-400 block">全スペア機会</span>  
+          </div>  
+        </div>  
+      </header>  
+  
+      <!-- ピンデッキ & 状態インジケーター -->  
+      <section class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-3.5 flex flex-col items-center relative">  
+        <div class="w-full flex items-center justify-between mb-2 px-1">  
+          <span class="text-xs font-bold text-slate-400">1投目の残りピンを選択</span>  
+          <div class="flex items-center gap-2 min-h-[24px]">  
+            <!-- スプリット手動切替ボタン兼バッジ -->  
+            <button type="button" id="btn-toggle-manual-split" class="hidden px-2 py-0.5 text-[11px] font-black tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/50 rounded-md active:scale-95 transition" title="タップでスプリット判定を切替">  
+              SPLIT  
+            </button>  
+            <span id="selected-pins-text" class="text-xs font-extrabold text-sky-300 bg-sky-950/80 border border-sky-800/60 px-2.5 py-0.5 rounded-md">  
+              未選択  
+            </span>  
+          </div>  
+        </div>  
+  
+        <!-- 三角ピンデッキ -->  
+        <div id="game-pin-deck" class="w-full max-w-[310px] py-2 flex flex-col gap-2.5 items-center">  
+          <!-- JSで生成 -->  
+        </div>  
+  
+        <!-- よく残るピン・ワンタッププリセット -->  
+        <div class="w-full mt-3 pt-2.5 border-t border-slate-700/60">  
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">  
+            <button type="button" data-preset="10" class="preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-sky-300 active:scale-95 transition">10番</button>  
+            <button type="button" data-preset="7" class="preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">7番</button>  
+            <button type="button" data-preset="4" class="preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">4番</button>  
+            <button type="button" data-preset="6,10" class="preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">6-10</button>  
+            <button type="button" data-preset="3,6,10" class="preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">3-6-10</button>  
+            <button type="button" data-preset="4,7" class="preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">4-7</button>  
+            <button type="button" data-preset="1,2,4" class="preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">1-2-4</button>  
+            <button type="button" data-preset="4,6" class="preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-amber-700/60 text-xs font-bold text-amber-300 active:scale-95 transition">4-6(S)</button>  
+            <button type="button" id="game-clear-pins" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-700/70 hover:bg-slate-600 text-xs font-bold text-slate-300 active:scale-95 transition ml-auto">クリア</button>  
+          </div>  
+        </div>  
+      </section>  
+  
+      <!-- 下部アクションエリア（○ カバー成功 / ✖︎ ミス / Undo） -->  
+      <section class="flex flex-col gap-2">  
+        <div class="grid grid-cols-2 gap-3">  
+          <button id="btn-spare-success" disabled class="h-16 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-600 disabled:border-slate-700/50 border border-emerald-400/30 text-white font-black text-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/50 transition active:scale-95">  
+            <span class="text-2xl">○</span>  
+            <span>カバー成功</span>  
+          </button>  
+          <button id="btn-spare-miss" disabled class="h-16 rounded-2xl bg-rose-600 hover:bg-rose-500 disabled:bg-slate-800 disabled:text-slate-600 disabled:border-slate-700/50 border border-rose-400/30 text-white font-black text-xl flex items-center justify-center gap-2 shadow-lg shadow-rose-950/50 transition active:scale-95">  
+            <span class="text-2xl">✖︎</span>  
+            <span>ミス</span>  
+          </button>  
+        </div>  
+  
+        <div class="flex items-center justify-between px-1">  
+          <span class="text-[11px] text-slate-400">※ピン選択後、SPLITバッジタップで手動切替可</span>  
+          <button id="btn-game-undo" class="text-xs font-bold text-slate-300 hover:text-sky-400 flex items-center gap-1 py-1 px-2 rounded-lg bg-slate-800/80 border border-slate-700/70 active:scale-95 transition disabled:opacity-40" disabled>  
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>  
+            直前を取り消し  
+          </button>  
+        </div>  
+      </section>  
+  
+      <!-- 本日の直近記録リスト（最新5件） -->  
+      <section class="bg-slate-800/50 border border-slate-800 rounded-2xl p-3.5 flex-1">  
+        <div class="flex items-center justify-between mb-2.5">  
+          <h2 class="text-xs font-bold text-slate-400 tracking-wider">本日の直近記録（最新5件）</h2>  
+          <span id="today-total-count-badge" class="text-[11px] font-bold text-slate-400">全 0 件</span>  
+        </div>  
+        <div id="today-recent-list" class="flex flex-col gap-2">  
+          <!-- JSで描画 -->  
+        </div>  
+      </section>  
+    </main>  
+  
+    <!-- ========================================== -->  
+    <!-- 画面2：練習モード（10ピン反復練習など）      -->  
+    <!-- ========================================== -->  
+    <main id="tab-practice" class="hidden flex-1 flex-col p-4 gap-4">  
+      <!-- トップナビゲーションバー（「＜ 目次へ」） -->  
+      <div class="flex items-center justify-between">  
+        <button type="button" data-go-tab="home" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">  
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>  
+          <span>目次へ</span>  
+        </button>  
+        <span class="text-xs font-black text-emerald-400 tracking-wider">PRACTICE MODE</span>  
+      </div>  
+  
+      <!-- 2-A. セットアップ画面 -->  
+      <div id="practice-setup-view" class="flex flex-col gap-4">  
+        <header class="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 rounded-2xl p-4">  
+          <h1 class="text-lg font-black text-white flex items-center gap-2">  
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>  
+            反復スペア練習モード  
+          </h1>  
+          <p class="text-xs text-slate-400 mt-1">狙うピンと試行回数を決めて、集中トレーニングを行います。</p>  
+        </header>  
+  
+        <!-- 狙うピンの選択 -->  
+        <section class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4 flex flex-col items-center">  
+          <div class="w-full flex items-center justify-between mb-2">  
+            <span class="text-xs font-bold text-slate-300">① 狙うピンを選択（複数可）</span>  
+            <span id="practice-target-label" class="text-xs font-extrabold text-emerald-300 bg-emerald-950/80 border border-emerald-800/60 px-2.5 py-0.5 rounded-md">  
+              10番ピン  
+            </span>  
+          </div>  
+  
+          <div id="practice-pin-deck" class="w-full max-w-[300px] py-2 flex flex-col gap-2.5 items-center">  
+            <!-- JSで生成 -->  
+          </div>  
+  
+          <div class="w-full flex gap-2 mt-3 pt-2.5 border-t border-slate-700/60 overflow-x-auto no-scrollbar">  
+            <button type="button" data-p-preset="10" class="p-preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-emerald-300 active:scale-95">10番 (基本)</button>  
+            <button type="button" data-p-preset="7" class="p-preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95">7番</button>  
+            <button type="button" data-p-preset="4" class="p-preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95">4番</button>  
+            <button type="button" data-p-preset="6,10" class="p-preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95">6-10</button>  
+            <button type="button" data-p-preset="4,7" class="p-preset-btn shrink-0 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95">4-7</button>  
+          </div>  
+        </section>  
+  
+        <!-- 目標試行回数の選択 -->  
+        <section class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4">  
+          <span class="text-xs font-bold text-slate-300 block mb-3">② 目標試行回数を選択</span>  
+          <div class="grid grid-cols-4 gap-2 mb-3">  
+            <button type="button" data-count="10" class="p-count-btn py-2.5 rounded-xl bg-sky-600 text-white border border-sky-400 font-black text-sm transition active:scale-95">10回</button>  
+            <button type="button" data-count="20" class="p-count-btn py-2.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 font-bold text-sm transition active:scale-95">20回</button>  
+            <button type="button" data-count="30" class="p-count-btn py-2.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 font-bold text-sm transition active:scale-95">30回</button>  
+            <button type="button" data-count="50" class="p-count-btn py-2.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 font-bold text-sm transition active:scale-95">50回</button>  
+          </div>  
+          <div class="flex items-center gap-3 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2">  
+            <label for="practice-custom-count" class="text-xs font-bold text-slate-400 shrink-0">自由入力 (1〜200回):</label>  
+            <input id="practice-custom-count" type="number" min="1" max="200" value="10" class="w-full bg-transparent text-right font-black text-lg text-white focus:outline-none" />  
+            <span class="text-xs font-bold text-slate-400">回</span>  
+          </div>  
+        </section>  
+  
+        <button id="btn-start-practice" class="w-full py-4 rounded-2xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 font-black text-lg shadow-xl shadow-sky-950/50 transition active:scale-95">  
+          練習スタート  
+        </button>  
+      </div>  
+  
+      <!-- 2-B. 練習実行中画面 -->  
+      <div id="practice-active-view" class="hidden flex-col gap-4 flex-1">  
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 shadow-lg">  
+          <div class="flex items-center justify-between mb-2">  
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-black" id="active-target-badge">  
+              ターゲット: 10番ピン  
+            </span>  
+            <span class="text-sm font-black text-slate-200" id="active-progress-text">1 / 10 球目</span>  
+          </div>  
+          <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700/60">  
+            <div id="active-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>  
+          </div>  
+  
+          <div class="mt-4 flex items-baseline justify-between">  
+            <div>  
+              <span class="text-[11px] font-bold text-slate-400 block">現在の成功率</span>  
+              <span id="active-rate-text" class="text-4xl font-black text-white">0.0%</span>  
+            </div>  
+            <div class="text-right">  
+              <span id="active-fraction-text" class="text-lg font-extrabold text-emerald-400">0</span>  
+              <span class="text-sm font-bold text-slate-400" id="active-denom-text"> / 0 球成功</span>  
+            </div>  
+          </div>  
+        </div>  
+  
+        <div class="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-3.5">  
+          <span class="text-[11px] font-bold text-slate-400 block mb-2">投球ログ（左から順）</span>  
+          <div id="active-dots-container" class="flex flex-wrap gap-1.5 min-h-[28px] items-center">  
+            <span class="text-xs text-slate-500">まだ投球記録がありません</span>  
+          </div>  
+        </div>  
+  
+        <div class="grid grid-cols-2 gap-3.5 my-auto">  
+          <button id="btn-practice-hit" class="h-36 rounded-3xl bg-emerald-600 hover:bg-emerald-500 border-2 border-emerald-400/40 text-white flex flex-col items-center justify-center gap-1 shadow-xl shadow-emerald-950/60 transition active:scale-95">  
+            <span class="text-5xl font-black leading-none">○</span>  
+            <span class="text-base font-black tracking-wider mt-1">成功</span>  
+          </button>  
+          <button id="btn-practice-miss" class="h-36 rounded-3xl bg-rose-600 hover:bg-rose-500 border-2 border-rose-400/40 text-white flex flex-col items-center justify-center gap-1 shadow-xl shadow-rose-950/60 transition active:scale-95">  
+            <span class="text-5xl font-black leading-none">✖︎</span>  
+            <span class="text-base font-black tracking-wider mt-1">失敗</span>  
+          </button>  
+        </div>  
+  
+        <div class="grid grid-cols-2 gap-3 pt-2">  
+          <button id="btn-practice-undo" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300 transition active:scale-95 disabled:opacity-40" disabled>  
+            ← 1球戻す  
+          </button>  
+          <button id="btn-practice-abort" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 transition active:scale-95">  
+            途中で終了・保存  
+          </button>  
+        </div>  
+      </div>  
+  
+      <!-- 2-C. セット完了サマリー画面 -->  
+      <div id="practice-result-view" class="hidden flex-col gap-4 animate-pop">  
+        <div class="bg-gradient-to-b from-slate-800 to-slate-900 border border-emerald-500/40 rounded-3xl p-6 text-center shadow-2xl">  
+          <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black tracking-wider mb-3">  
+            PRACTICE COMPLETE!  
+          </span>  
+          <h2 id="result-target-title" class="text-base font-bold text-slate-300 mb-1">10番ピン 練習結果</h2>  
+          <div id="result-rate-big" class="text-5xl font-black text-emerald-400 my-2">80.0%</div>  
+          <p id="result-fraction-sub" class="text-sm font-bold text-slate-300 mb-5">8 / 10 球成功</p>  
+  
+          <div class="grid grid-cols-2 gap-3 bg-slate-950/70 rounded-2xl p-3.5 border border-slate-800 mb-4">  
+            <div>  
+              <span class="text-[11px] text-slate-400 block">最大連続成功</span>  
+              <span id="result-streak" class="text-xl font-black text-sky-400">0 連続</span>  
+            </div>  
+            <div>  
+              <span class="text-[11px] text-slate-400 block">保存ステータス</span>  
+              <span class="text-sm font-bold text-emerald-400">履歴に保存済み ✓</span>  
+            </div>  
+          </div>  
+  
+          <div id="result-dots-container" class="flex flex-wrap justify-center gap-1.5 mb-2"></div>  
+        </div>  
+  
+        <button id="btn-practice-retry" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-base shadow-lg transition active:scale-95">  
+          同じ設定でもう1セット  
+        </button>  
+        <button id="btn-practice-back-setup" class="w-full py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-sm transition active:scale-95">  
+          設定画面に戻る  
+        </button>  
+      </div>  
+    </main>  
+  
+    <!-- ========================================== -->  
+    <!-- 画面3：履歴・分析                          -->  
+    <!-- ========================================== -->  
+    <main id="tab-history" class="hidden flex-1 flex-col p-4 gap-4">  
+      <!-- トップナビゲーションバー（「＜ 目次へ」＋スプリット除外フィルター） -->  
+      <div class="flex items-center justify-between">  
+        <button type="button" data-go-tab="home" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 active:scale-95 transition">  
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>  
+          <span>目次へ</span>  
+        </button>  
+  
+        <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700">  
+          <span class="text-xs font-bold text-slate-300">スプリット除外</span>  
+          <input type="checkbox" id="history-exclude-split" class="sr-only peer" />  
+          <div class="w-8 h-4 bg-slate-700 rounded-full peer peer-checked:bg-sky-500 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div>  
+        </label>  
+      </div>  
+  
+      <h1 class="text-lg font-black text-white px-0.5">成績分析・履歴</h1>  
+  
+      <!-- 全体サマリーカード（3指標） -->  
+      <section class="grid grid-cols-3 gap-2.5">  
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-3 text-center">  
+          <span class="text-[10px] font-bold text-slate-400 block">累計カバー率</span>  
+          <span id="stat-total-rate" class="text-xl font-black text-sky-400 mt-0.5 block">---%</span>  
+          <span id="stat-total-frac" class="text-[10px] text-slate-400">0/0</span>  
+        </div>  
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-3 text-center">  
+          <span class="text-[10px] font-bold text-slate-400 block">総スペア機会</span>  
+          <span id="stat-total-opps" class="text-xl font-black text-white mt-0.5 block">0</span>  
+          <span class="text-[10px] text-slate-400">フレーム</span>  
+        </div>  
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-3 text-center">  
+          <span class="text-[10px] font-bold text-slate-400 block">10番ピン単体</span>  
+          <span id="stat-tenpin-rate" class="text-xl font-black text-emerald-400 mt-0.5 block">---%</span>  
+          <span id="stat-tenpin-frac" class="text-[10px] text-slate-400">0/0</span>  
+        </div>  
+      </section>  
+  
+      <!-- 残りピン別カバー率ランキング -->  
+      <section class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4">  
+        <div class="flex items-center justify-between mb-3">  
+          <h2 class="text-xs font-black text-slate-200 tracking-wider">残りピン別カバー率</h2>  
+          <div class="flex bg-slate-950 p-0.5 rounded-lg border border-slate-700/80">  
+            <button id="sort-pin-freq" class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-800 text-sky-400 transition">出現順</button>  
+            <button id="sort-pin-weak" class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 transition">苦手順</button>  
+          </div>  
+        </div>  
+        <div id="pin-breakdown-list" class="flex flex-col gap-2.5 max-h-[260px] overflow-y-auto pr-1">  
+          <!-- JSで描画 -->  
+        </div>  
+      </section>  
+  
+      <!-- 日別成績履歴（通常 + 練習） -->  
+      <section class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4">  
+        <div class="flex items-center justify-between mb-3">  
+          <h2 class="text-xs font-black text-slate-200 tracking-wider">日別成績＆練習ログ</h2>  
+          <div class="flex bg-slate-950 p-0.5 rounded-lg border border-slate-700/80">  
+            <button data-hist-filter="all" class="hist-filter-btn px-2 py-1 rounded-md text-[10px] font-bold bg-slate-800 text-sky-400 transition">すべて</button>  
+            <button data-hist-filter="game" class="hist-filter-btn px-2 py-1 rounded-md text-[10px] font-bold text-slate-400 transition">通常のみ</button>  
+            <button data-hist-filter="practice" class="hist-filter-btn px-2 py-1 rounded-md text-[10px] font-bold text-slate-400 transition">練習のみ</button>  
+          </div>  
+        </div>  
+        <div id="daily-history-list" class="flex flex-col gap-3">  
+          <!-- JSで描画 -->  
+        </div>  
+      </section>  
+  
+      <!-- データ管理（バックアップ・CSV・復元・初期化） -->  
+      <section class="bg-slate-800/50 border border-slate-700/60 rounded-2xl p-4 mb-2">  
+        <h2 class="text-xs font-black text-slate-300 tracking-wider mb-3">データバックアップ・管理</h2>  
+        <div class="grid grid-cols-3 gap-2 mb-2.5">  
+          <button id="btn-export-copy" class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-sky-300 transition active:scale-95">  
+            JSONコピー  
+          </button>  
+          <button id="btn-export-download" class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-emerald-300 transition active:scale-95">  
+            JSON保存  
+          </button>  
+          <button id="btn-export-csv" class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-amber-300 transition active:scale-95">  
+            CSV出力  
+          </button>  
+        </div>  
+        <div class="grid grid-cols-2 gap-2.5">  
+          <label class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 text-center cursor-pointer transition active:scale-95">  
+            JSON読込復元  
+            <input type="file" id="input-import-file" accept=".json,application/json" class="hidden" />  
+          </label>  
+          <button id="btn-reset-all" class="py-2.5 px-3 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/70 text-xs font-bold text-rose-300 transition active:scale-95">  
+            全データ初期化  
+          </button>  
+        </div>  
+      </section>  
+    </main>  
+  
+    <!-- ========================================== -->  
+    <!-- 下部固定4タブナビゲーション（目次含む）       -->  
+    <!-- ========================================== -->  
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-slate-950/95 backdrop-blur-md border-t border-slate-800 z-40 px-2 py-1.5 pb-safe">  
+      <div class="grid grid-cols-4 gap-1">  
+        <button data-tab="home" class="nav-tab-btn flex flex-col items-center justify-center py-2 rounded-xl text-sky-400 bg-sky-500/10 transition">  
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>  
+          <span class="text-[11px] font-black">目次</span>  
+        </button>  
+        <button data-tab="game" class="nav-tab-btn flex flex-col items-center justify-center py-2 rounded-xl text-slate-400 hover:text-slate-200 transition">  
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>  
+          <span class="text-[11px] font-bold">通常記録</span>  
+        </button>  
+        <button data-tab="practice" class="nav-tab-btn flex flex-col items-center justify-center py-2 rounded-xl text-slate-400 hover:text-slate-200 transition">  
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>  
+          <span class="text-[11px] font-bold">練習モード</span>  
+        </button>  
+        <button data-tab="history" class="nav-tab-btn flex flex-col items-center justify-center py-2 rounded-xl text-slate-400 hover:text-slate-200 transition">  
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>  
+          <span class="text-[11px] font-bold">履歴・分析</span>  
+        </button>  
+      </div>  
+    </nav>  
+  
+  </div>  
+  
+  <script>  
+    /**  
+     * ============================================================================  
+     * BOWL NOTE - 個人用ボウリングスペア＆練習記録Webアプリ  
+     * 起動時に目次ページ（ホーム画面）を表示し、各機能へスムーズに遷移  
+     * ============================================================================  
+     */  
+  
+    const STORAGE_KEY = 'bowl_note_data_v1';  
+  
+    let appData = {  
+      gameRecords: [],     // { id, dateStr, timestamp, gameNum?: number, pins: number[], isSplit: boolean, covered: boolean }  
+      practiceRecords: [], // { id, dateStr, timestamp, targetPins: number[], targetCount: number, logs: boolean[], maxStreak: number }  
+      settings: {  
+        excludeSplit: false  
+      }  
+    };  
+  
+    // UI状態  
+    let currentTab = 'home';  
+    let gameSelectedPins = new Set();  
+    let manualSplitOverride = null; // null(自動) | true | false  
+    let pinSortMode = 'freq'; // 'freq' | 'weak'  
+    let historyFilterMode = 'all'; // 'all' | 'game' | 'practice'  
+  
+    // 練習モード状態  
+    let practiceTargetPins = new Set([10]);  
+    let practiceTargetCount = 10;  
+    let activePractice = null;  
+  
+    const PIN_ROWS = [  
+      [7, 8, 9, 10],  
+      [4, 5, 6],  
+      [2, 3],  
+      [1]  
+    ];  
+  
+    // ============================================================================  
+    // ユーティリティ関数  
+    // ============================================================================  
+  
+    function getLocalDateStr(dateObj = new Date()) {  
+      const y = dateObj.getFullYear();  
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');  
+      const d = String(dateObj.getDate()).padStart(2, '0');  
+      return `${y}-${m}-${d}`;  
+    }  
+  
+    function formatDisplayDate(dateStr) {  
+      const today = getLocalDateStr();  
+      if (dateStr === today) return `${dateStr} (今日)`;  
+      return dateStr;  
+    }  
+  
+    function formatPinsLabel(pins) {  
+      if (!pins || pins.length === 0) return '未選択';  
+      const sorted = [...pins].sort((a, b) => a - b);  
+      if (sorted.length === 1) return `${sorted[0]}番ピン`;  
+      return sorted.join('-');  
+    }  
+  
+    function checkIsSplit(pinsArray) {  
+      if (!pinsArray || pinsArray.length < 2) return false;  
+      const set = new Set(pinsArray);  
+      if (set.has(1)) return false;  
+  
+      const ADJACENT = {  
+        2: [4, 5],  
+        3: [5, 6],  
+        4: [2, 7, 8],  
+        5: [2, 3, 8, 9],  
+        6: [3, 9, 10],  
+        7: [4],  
+        8: [4, 5],  
+        9: [5, 6],  
+        10: [6]  
+      };  
+  
+      const visited = new Set();  
+      let groups = 0;  
+  
+      for (const pin of set) {  
+        if (!visited.has(pin)) {  
+          groups++;  
+          const queue = [pin];  
+          visited.add(pin);  
+          while (queue.length > 0) {  
+            const curr = queue.shift();  
+            const neighbors = ADJACENT[curr] || [];  
+            for (const nxt of neighbors) {  
+              if (set.has(nxt) && !visited.has(nxt)) {  
+                visited.add(nxt);  
+                queue.push(nxt);  
+              }  
+            }  
+          }  
+        }  
+      }  
+      return groups >= 2;  
+    }  
+  
+    function calcMaxStreak(logs) {  
+      let maxS = 0;  
+      let cur = 0;  
+      for (const ok of logs) {  
+        if (ok) {  
+          cur++;  
+          if (cur > maxS) maxS = cur;  
+        } else {  
+          cur = 0;  
+        }  
+      }  
+      return maxS;  
+    }  
+  
+    function showToast(message, type = 'info') {  
+      const container = document.getElementById('toast-container');  
+      const el = document.createElement('div');  
+      const colors = {  
+        success: 'bg-emerald-600/95 border-emerald-400 text-white',  
+        error: 'bg-rose-600/95 border-rose-400 text-white',  
+        info: 'bg-slate-800/95 border-sky-500/60 text-sky-100'  
+      };  
+      el.className = `px-4 py-2.5 rounded-xl border text-xs font-bold shadow-xl backdrop-blur-md text-center animate-pop ${colors[type] || [colors.info](http://colors.info)}`;  
+      el.textContent = message;  
+      container.appendChild(el);  
+      setTimeout(() => {  
+        el.style.opacity = '0';  
+        el.style.transition = 'opacity 0.2s ease';  
+        setTimeout(() => el.remove(), 200);  
+      }, 2200);  
+    }  
+  
+    function showConfirm(title, message, onConfirm) {  
+      const modal = document.getElementById('confirm-modal');  
+      document.getElementById('confirm-title').textContent = title;  
+      document.getElementById('confirm-message').textContent = message;  
+      modal.classList.remove('hidden');  
+      modal.classList.add('flex');  
+  
+      const cancelBtn = document.getElementById('confirm-cancel-btn');  
+      const okBtn = document.getElementById('confirm-ok-btn');  
+  
+      const cleanup = () => {  
+        modal.classList.add('hidden');  
+        modal.classList.remove('flex');  
+        cancelBtn.onclick = null;  
+        okBtn.onclick = null;  
+      };  
+  
+      cancelBtn.onclick = cleanup;  
+      okBtn.onclick = () => {  
+        cleanup();  
+        onConfirm();  
+      };  
+    }  
+  
+    // ============================================================================  
+    // データ永続化 (localStorage)  
+    // ============================================================================  
+  
+    function loadData() {  
+      try {  
+        const raw = localStorage.getItem(STORAGE_KEY);  
+        if (raw) {  
+          const parsed = JSON.parse(raw);  
+          appData.gameRecords = Array.isArray(parsed.gameRecords) ? parsed.gameRecords : [];  
+          appData.practiceRecords = Array.isArray(parsed.practiceRecords) ? parsed.practiceRecords : [];  
+          appData.settings = Object.assign({ excludeSplit: false }, parsed.settings || {});  
+        }  
+      } catch (e) {  
+        console.error('データ読み込みエラー:', e);  
+        showToast('保存データの読み込みに失敗しました', 'error');  
+      }  
+    }  
+  
+    function saveData() {  
+      try {  
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));  
+      } catch (e) {  
+        console.error('データ保存エラー:', e);  
+        showToast('データの保存に失敗しました', 'error');  
+      }  
+    }  
+  
+    // ============================================================================  
+    // 画面0：目次ページ（ホーム画面）描画ロジック  
+    // ============================================================================  
+  
+    function updateHomeUI() {  
+      const todayStr = getLocalDateStr();  
+      document.getElementById('home-date-badge').textContent = todayStr.replace(/-/g, '/');  
+  
+      const excludeSplit = appData.settings.excludeSplit;  
+      document.getElementById('home-split-mode-badge').textContent = excludeSplit ? 'スプリット除外集計' : '全スペア機会集計';  
+  
+      let todayGames = appData.gameRecords.filter(r => r.dateStr === todayStr);  
+      if (excludeSplit) {  
+        todayGames = todayGames.filter(r => !r.isSplit);  
+      }  
+  
+      const total = todayGames.length;  
+      const covered = todayGames.filter(r => r.covered).length;  
+      const rateText = total > 0 ? `${((covered / total) * 100).toFixed(1)}%` : '---%';  
+  
+      document.getElementById('home-today-rate').textContent = rateText;  
+      document.getElementById('home-today-frac').textContent = `(${covered}/${total})`;  
+  
+      const todayPractices = appData.practiceRecords.filter(p => p.dateStr === todayStr);  
+      const totalBalls = todayPractices.reduce((sum, p) => sum + (p.targetCount || p.logs.length), 0);  
+  
+      document.getElementById('home-today-practice-sets').textContent = todayPractices.length;  
+      document.getElementById('home-today-practice-balls').textContent = `セット (${totalBalls}球)`;  
+    }  
+  
+    // ============================================================================  
+    // ピンデッキ描画共通  
+    // ============================================================================  
+  
+    function renderPinDeck(containerId, selectedSet, onTogglePin) {  
+      const container = document.getElementById(containerId);  
+      container.innerHTML = '';  
+  
+      PIN_ROWS.forEach((row) => {  
+        const rowDiv = document.createElement('div');  
+        rowDiv.className = 'flex justify-center gap-3.5 sm:gap-4';  
+  
+        row.forEach((pinNum) => {  
+          const isStanding = selectedSet.has(pinNum);  
+          const btn = document.createElement('button');  
+          btn.type = 'button';  
+          btn.className = `pin-btn w-12 h-12 rounded-full font-black text-base flex items-center justify-center ${  
+            isStanding ? 'pin-standing' : 'pin-fallen'  
+          }`;  
+          btn.textContent = pinNum;  
+          btn.setAttribute('aria-label', `${pinNum}番ピン`);  
+          btn.addEventListener('click', () => onTogglePin(pinNum));  
+          rowDiv.appendChild(btn);  
+        });  
+  
+        container.appendChild(rowDiv);  
+      });  
+    }  
+  
+    // ============================================================================  
+    // 画面1：通常記録（ゲームモード）ロジック  
+    // ============================================================================  
+  
+    function getEffectiveCurrentSplit(selectedArr) {  
+      if (selectedArr.length < 2) return false;  
+      if (manualSplitOverride !== null) return manualSplitOverride;  
+      return checkIsSplit(selectedArr);  
+    }  
+  
+    function updateGameUI() {  
+      document.getElementById('today-date-label').textContent = `TODAY • ${getLocalDateStr()}`;  
+  
+      const excludeSplit = appData.settings.excludeSplit;  
+      document.getElementById('game-exclude-split').checked = excludeSplit;  
+      document.getElementById('history-exclude-split').checked = excludeSplit;  
+      document.getElementById('today-split-note').textContent = excludeSplit ? 'スプリット除外中' : '全スペア機会';  
+  
+      const todayStr = getLocalDateStr();  
+      let todayRecords = appData.gameRecords.filter(r => r.dateStr === todayStr);  
+      if (excludeSplit) {  
+        todayRecords = todayRecords.filter(r => !r.isSplit);  
+      }  
+  
+      const total = todayRecords.length;  
+      const coveredCount = todayRecords.filter(r => r.covered).length;  
+      const rateStr = total > 0 ? `${((coveredCount / total) * 100).toFixed(1)}%` : '---%';  
+  
+      document.getElementById('today-rate-value').textContent = rateStr;  
+      document.getElementById('today-rate-fraction').textContent = `(${coveredCount} / ${total})`;  
+  
+      renderPinDeck('game-pin-deck', gameSelectedPins, (pinNum) => {  
+        if (gameSelectedPins.has(pinNum)) {  
+          gameSelectedPins.delete(pinNum);  
+        } else {  
+          gameSelectedPins.add(pinNum);  
+        }  
+        manualSplitOverride = null; // ピン構成が変わったら自動判定へリセット  
+        updateGameUI();  
+      });  
+  
+      const selectedArr = Array.from(gameSelectedPins).sort((a, b) => a - b);  
+      document.getElementById('selected-pins-text').textContent = formatPinsLabel(selectedArr);  
+  
+      // スプリット判定バッジ表示（2本以上のとき表示し、タップで手動切替可能）  
+      const splitBtn = document.getElementById('btn-toggle-manual-split');  
+      if (selectedArr.length >= 2) {  
+        const isSplit = getEffectiveCurrentSplit(selectedArr);  
+        splitBtn.classList.remove('hidden');  
+        if (isSplit) {  
+          splitBtn.textContent = 'SPLIT';  
+          splitBtn.className = 'px-2 py-0.5 text-[11px] font-black tracking-wider bg-amber-500/25 text-amber-300 border border-amber-500/60 rounded-md active:scale-95 transition';  
+        } else {  
+          splitBtn.textContent = '通常残り';  
+          splitBtn.className = 'px-2 py-0.5 text-[11px] font-bold tracking-wider bg-slate-700/70 text-slate-300 border border-slate-600 rounded-md active:scale-95 transition';  
+        }  
+      } else {  
+        splitBtn.classList.add('hidden');  
+      }  
+  
+      const hasPins = selectedArr.length > 0;  
+      document.getElementById('btn-spare-success').disabled = !hasPins;  
+      document.getElementById('btn-spare-miss').disabled = !hasPins;  
+  
+      const allTodayRaw = appData.gameRecords.filter(r => r.dateStr === todayStr);  
+      document.getElementById('btn-game-undo').disabled = allTodayRaw.length === 0;  
+      document.getElementById('today-total-count-badge').textContent = `本日計 ${allTodayRaw.length} 件`;  
+  
+      renderTodayRecentList(allTodayRaw);  
+    }  
+  
+    function renderTodayRecentList(todayRecords) {  
+      const listEl = document.getElementById('today-recent-list');  
+      listEl.innerHTML = '';  
+  
+      if (todayRecords.length === 0) {  
+        listEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">まだ本日の記録がありません。上のピンを選んで記録しましょう。</p>`;  
+        return;  
+      }  
+  
+      const recent = [...todayRecords].reverse().slice(0, 5);  
+  
+      recent.forEach((rec) => {  
+        const row = document.createElement('div');  
+        row.className = 'flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-2 animate-pop';  
+  
+        const timeObj = new Date(rec.timestamp);  
+        const timeStr = `${String(timeObj.getHours()).padStart(2, '0')}:${String(timeObj.getMinutes()).padStart(2, '0')}`;  
+        const gameBadge = rec.gameNum ? `<span class="px-1.5 py-0.2 text-[9px] font-black bg-sky-500/20 text-sky-300 border border-sky-500/40 rounded">${rec.gameNum}G</span>` : '';  
+  
+        row.innerHTML = `  
+          <div class="flex items-center gap-2.5">  
+            <span class="w-7 h-7 rounded-lg flex items-center justify-center font-black text-sm ${  
+              rec.covered ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'  
+            }">  
+              ${rec.covered ? '○' : '✖︎'}  
+            </span>  
+            <div>  
+              <div class="flex items-center gap-1.5">  
+                ${gameBadge}  
+                <span class="text-xs font-extrabold text-slate-100">${formatPinsLabel(rec.pins)}</span>  
+                ${rec.isSplit ? '<span class="px-1.5 py-0.2 text-[9px] font-black bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded">SPLIT</span>' : ''}  
+              </div>  
+              <span class="text-[10px] text-slate-500">${timeStr}</span>  
+            </div>  
+          </div>  
+          <button type="button" data-del-id="${[rec.id](http://rec.id)}" class="del-game-rec-btn p-1.5 text-slate-500 hover:text-rose-400 rounded-lg transition" aria-label="削除">  
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>  
+          </button>  
+        `;  
+        listEl.appendChild(row);  
+      });  
+  
+      listEl.querySelectorAll('.del-game-rec-btn').forEach(btn => {  
+        btn.addEventListener('click', () => {  
+          const id = btn.getAttribute('data-del-id');  
+          appData.gameRecords = appData.gameRecords.filter(r => r.id !== id);  
+          saveData();  
+          updateGameUI();  
+          showToast('1件の記録を削除しました');  
+        });  
+      });  
+    }  
+  
+    function recordGameSpare(covered) {  
+      const pinsArr = Array.from(gameSelectedPins).sort((a, b) => a - b);  
+      if (pinsArr.length === 0) return;  
+  
+      const gameVal = document.getElementById('game-number-select').value;  
+      const gameNum = gameVal ? Number(gameVal) : null;  
+  
+      const record = {  
+        id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),  
+        dateStr: getLocalDateStr(),  
+        timestamp: Date.now(),  
+        gameNum: gameNum,  
+        pins: pinsArr,  
+        isSplit: getEffectiveCurrentSplit(pinsArr),  
+        covered: covered  
+      };  
+  
+      appData.gameRecords.push(record);  
+      saveData();  
+  
+      gameSelectedPins.clear();  
+      manualSplitOverride = null;  
+      updateGameUI();  
+      showToast(`${formatPinsLabel(pinsArr)} : ${covered ? '○ カバー記録' : '✖︎ ミス記録'}`, covered ? 'success' : 'error');  
+    }  
+  
+    // ============================================================================  
+    // 画面2：練習モード ロジック  
+    // ============================================================================  
+  
+    function updatePracticeSetupUI() {  
+      const arr = Array.from(practiceTargetPins).sort((a, b) => a - b);  
+      document.getElementById('practice-target-label').textContent = formatPinsLabel(arr);  
+  
+      renderPinDeck('practice-pin-deck', practiceTargetPins, (pinNum) => {  
+        if (practiceTargetPins.has(pinNum)) {  
+          if (practiceTargetPins.size > 1) {  
+            practiceTargetPins.delete(pinNum);  
+          } else {  
+            showToast('最低1本のピンを選択してください');  
+          }  
+        } else {  
+          practiceTargetPins.add(pinNum);  
+        }  
+        updatePracticeSetupUI();  
+      });  
+  
+      document.querySelectorAll('.p-count-btn').forEach(btn => {  
+        const c = Number(btn.getAttribute('data-count'));  
+        if (c === practiceTargetCount) {  
+          btn.className = 'p-count-btn py-2.5 rounded-xl bg-sky-600 text-white border border-sky-400 font-black text-sm transition active:scale-95';  
+        } else {  
+          btn.className = 'p-count-btn py-2.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 font-bold text-sm transition active:scale-95';  
+        }  
+      });  
+    }  
+  
+    function startPracticeSession() {  
+      const customVal = Number(document.getElementById('practice-custom-count').value);  
+      const count = (customVal >= 1 && customVal <= 200) ? Math.floor(customVal) : practiceTargetCount;  
+      practiceTargetCount = count;  
+  
+      const targets = Array.from(practiceTargetPins).sort((a, b) => a - b);  
+      if (targets.length === 0) {  
+        showToast('狙うピンを選択してください', 'error');  
+        return;  
+      }  
+  
+      activePractice = {  
+        targetPins: targets,  
+        targetCount: count,  
+        logs: []  
+      };  
+  
+      document.getElementById('practice-setup-view').classList.add('hidden');  
+      document.getElementById('practice-result-view').classList.add('hidden');  
+      document.getElementById('practice-active-view').classList.remove('hidden');  
+      document.getElementById('practice-active-view').classList.add('flex');  
+  
+      updatePracticeActiveUI();  
+    }  
+  
+    function updatePracticeActiveUI() {  
+      if (!activePractice) return;  
+      const { targetPins, targetCount, logs } = activePractice;  
+      const done = logs.length;  
+      const hits = logs.filter(Boolean).length;  
+      const currentBall = Math.min(done + 1, targetCount);  
+      const rate = done > 0 ? ((hits / done) * 100).toFixed(1) : '0.0';  
+      const pct = Math.min(100, (done / targetCount) * 100);  
+  
+      document.getElementById('active-target-badge').textContent = `ターゲット: ${formatPinsLabel(targetPins)}`;  
+      document.getElementById('active-progress-text').textContent = `${currentBall} / ${targetCount} 球目`;  
+      document.getElementById('active-progress-bar').style.width = `${pct}%`;  
+      document.getElementById('active-rate-text').textContent = `${rate}%`;  
+      document.getElementById('active-fraction-text').textContent = hits;  
+      document.getElementById('active-denom-text').textContent = ` / ${done} 球成功`;  
+  
+      document.getElementById('btn-practice-undo').disabled = done === 0;  
+  
+      const dotsEl = document.getElementById('active-dots-container');  
+      dotsEl.innerHTML = '';  
+      if (done === 0) {  
+        dotsEl.innerHTML = `<span class="text-xs text-slate-500">まだ投球記録がありません</span>`;  
+      } else {  
+        logs.forEach((ok, idx) => {  
+          const dot = document.createElement('span');  
+          dot.className = `w-6 h-6 rounded-full text-[11px] font-black flex items-center justify-center animate-pop ${  
+            ok ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500 text-white'  
+          }`;  
+          dot.textContent = ok ? '○' : '✖︎';  
+          dot.title = `${idx + 1}球目`;  
+          dotsEl.appendChild(dot);  
+        });  
+      }  
+    }  
+  
+    function recordPracticeBall(isHit) {  
+      if (!activePractice) return;  
+      activePractice.logs.push(isHit);  
+  
+      if (activePractice.logs.length >= activePractice.targetCount) {  
+        finishPracticeSession();  
+      } else {  
+        updatePracticeActiveUI();  
+      }  
+    }  
+  
+    function finishPracticeSession() {  
+      if (!activePractice) return;  
+      const { targetPins, logs } = activePractice;  
+      if (logs.length === 0) {  
+        activePractice = null;  
+        document.getElementById('practice-active-view').classList.add('hidden');  
+        document.getElementById('practice-setup-view').classList.remove('hidden');  
+        return;  
+      }  
+  
+      const actualCount = logs.length;  
+      const hits = logs.filter(Boolean).length;  
+      const rateStr = ((hits / actualCount) * 100).toFixed(1) + '%';  
+      const maxStreak = calcMaxStreak(logs);  
+  
+      const record = {  
+        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),  
+        dateStr: getLocalDateStr(),  
+        timestamp: Date.now(),  
+        targetPins: [...targetPins],  
+        targetCount: actualCount,  
+        logs: [...logs],  
+        maxStreak: maxStreak  
+      };  
+      appData.practiceRecords.push(record);  
+      saveData();  
+  
+      document.getElementById('practice-active-view').classList.add('hidden');  
+      document.getElementById('practice-active-view').classList.remove('flex');  
+      document.getElementById('practice-result-view').classList.remove('hidden');  
+      document.getElementById('practice-result-view').classList.add('flex');  
+  
+      document.getElementById('result-target-title').textContent = `${formatPinsLabel(targetPins)} 練習結果`;  
+      document.getElementById('result-rate-big').textContent = rateStr;  
+      document.getElementById('result-fraction-sub').textContent = `${hits} / ${actualCount} 球成功`;  
+      document.getElementById('result-streak').textContent = `${maxStreak} 連続`;  
+  
+      const resDots = document.getElementById('result-dots-container');  
+      resDots.innerHTML = '';  
+      logs.forEach(ok => {  
+        const dot = document.createElement('span');  
+        dot.className = `w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center ${  
+          ok ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500 text-white'  
+        }`;  
+        dot.textContent = ok ? '○' : '✖︎';  
+        resDots.appendChild(dot);  
+      });  
+  
+      activePractice = null;  
+      showToast('練習結果を保存しました！', 'success');  
+    }  
+  
+    // ============================================================================  
+    // 画面3：履歴・分析 ロジック  
+    // ============================================================================  
+  
+    function renderHistoryAndAnalytics() {  
+      const excludeSplit = appData.settings.excludeSplit;  
+      document.getElementById('history-exclude-split').checked = excludeSplit;  
+  
+      const filteredGames = excludeSplit  
+        ? appData.gameRecords.filter(r => !r.isSplit)  
+        : appData.gameRecords;  
+  
+      const totalOpps = filteredGames.length;  
+      const totalCovered = filteredGames.filter(r => r.covered).length;  
+      const totalRate = totalOpps > 0 ? `${((totalCovered / totalOpps) * 100).toFixed(1)}%` : '---%';  
+  
+      document.getElementById('stat-total-rate').textContent = totalRate;  
+      document.getElementById('stat-total-frac').textContent = `${totalCovered}/${totalOpps}`;  
+      document.getElementById('stat-total-opps').textContent = totalOpps;  
+  
+      const tenPinGames = appData.gameRecords.filter(r => r.pins.length === 1 && r.pins[0] === 10);  
+      const tenCovered = tenPinGames.filter(r => r.covered).length;  
+      const tenRate = tenPinGames.length > 0 ? `${((tenCovered / tenPinGames.length) * 100).toFixed(1)}%` : '---%';  
+      document.getElementById('stat-tenpin-rate').textContent = tenRate;  
+      document.getElementById('stat-tenpin-frac').textContent = `${tenCovered}/${tenPinGames.length}`;  
+  
+      renderPinBreakdown(filteredGames);  
+      renderDailyHistory(excludeSplit);  
+    }  
+  
+    function renderPinBreakdown(records) {  
+      const container = document.getElementById('pin-breakdown-list');  
+      container.innerHTML = '';  
+  
+      if (records.length === 0) {  
+        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">分析対象のデータがありません。</p>`;  
+        return;  
+      }  
+  
+      const map = new Map();  
+      records.forEach(r => {  
+        const key = [...r.pins].sort((a, b) => a - b).join('-');  
+        if (!map.has(key)) {  
+          map.set(key, { key, pins: r.pins, isSplit: r.isSplit, total: 0, covered: 0 });  
+        }  
+        const entry = map.get(key);  
+        entry.total++;  
+        if (r.covered) entry.covered++;  
+      });  
+  
+      const list = Array.from(map.values()).map(item => ({  
+        ...item,  
+        rate: (item.covered / item.total) * 100  
+      }));  
+  
+      if (pinSortMode === 'freq') {  
+        list.sort((a, b) => b.total - a.total || a.rate - b.rate);  
+      } else {  
+        list.sort((a, b) => a.rate - b.rate || b.total - a.total);  
+      }  
+  
+      list.forEach(item => {  
+        const row = document.createElement('div');  
+        row.className = 'bg-slate-900/80 border border-slate-800 rounded-xl p-2.5';  
+  
+        const barColor = item.rate >= 80 ? 'bg-emerald-400' : item.rate >= 50 ? 'bg-sky-400' : 'bg-rose-400';  
+  
+        row.innerHTML = `  
+          <div class="flex items-center justify-between text-xs mb-1.5">  
+            <div class="flex items-center gap-1.5">  
+              <span class="font-black text-slate-100">${formatPinsLabel(item.pins)}</span>  
+              ${item.isSplit ? '<span class="px-1 py-0.2 text-[9px] font-black bg-amber-500/20 text-amber-300 rounded">SPLIT</span>' : ''}  
+            </div>  
+            <div class="font-bold">  
+              <span class="text-white">${item.rate.toFixed(1)}%</span>  
+              <span class="text-slate-400 text-[11px] ml-1">(${item.covered}/${item.total})</span>  
+            </div>  
+          </div>  
+          <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">  
+            <div class="h-full ${barColor} rounded-full" style="width: ${item.rate}%"></div>  
+          </div>  
+        `;  
+        container.appendChild(row);  
+      });  
+    }  
+  
+    function renderDailyHistory(excludeSplit) {  
+      const container = document.getElementById('daily-history-list');  
+      container.innerHTML = '';  
+  
+      const dateSet = new Set();  
+      if (historyFilterMode === 'all' || historyFilterMode === 'game') {  
+        appData.gameRecords.forEach(r => dateSet.add(r.dateStr));  
+      }  
+      if (historyFilterMode === 'all' || historyFilterMode === 'practice') {  
+        appData.practiceRecords.forEach(r => dateSet.add(r.dateStr));  
+      }  
+  
+      if (dateSet.size === 0) {  
+        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">該当する記録履歴がありません。</p>`;  
+        return;  
+      }  
+  
+      const sortedDates = Array.from(dateSet).sort((a, b) => b.localeCompare(a));  
+  
+      sortedDates.forEach(dateStr => {  
+        const rawGames = appData.gameRecords.filter(r => r.dateStr === dateStr);  
+        const targetGames = excludeSplit ? rawGames.filter(r => !r.isSplit) : rawGames;  
+        const practices = appData.practiceRecords.filter(r => r.dateStr === dateStr);  
+  
+        const gTotal = targetGames.length;  
+        const gCov = targetGames.filter(r => r.covered).length;  
+        const gRate = gTotal > 0 ? `${((gCov / gTotal) * 100).toFixed(1)}%` : '---';  
+  
+        const card = document.createElement('div');  
+        card.className = 'bg-slate-900/90 border border-slate-800 rounded-xl p-3.5';  
+  
+        let gameSummaryHtml = '';  
+        if (historyFilterMode === 'all' || historyFilterMode === 'game') {  
+          gameSummaryHtml = `  
+            <div class="flex items-center justify-between">  
+              <div>  
+                <span class="text-xs font-black text-slate-200 block">${formatDisplayDate(dateStr)}</span>  
+                <span class="text-[11px] text-slate-400">通常スペア: ${gCov}/${gTotal} 機会</span>  
+              </div>  
+              <div class="text-right">  
+                <span class="text-lg font-black text-sky-400">${gRate}</span>  
+              </div>  
+            </div>  
+          `;  
+        } else {  
+          gameSummaryHtml = `  
+            <div class="flex items-center justify-between">  
+              <span class="text-xs font-black text-slate-200">${formatDisplayDate(dateStr)}</span>  
+              <span class="text-[11px] font-bold text-emerald-400">${practices.length} セット実施</span>  
+            </div>  
+          `;  
+        }  
+  
+        let practiceHtml = '';  
+        if ((historyFilterMode === 'all' || historyFilterMode === 'practice') && practices.length > 0) {  
+          const borderClass = historyFilterMode === 'all' ? 'mt-2.5 pt-2.5 border-t border-slate-800' : 'mt-2';  
+          practiceHtml = `<div class="${borderClass} flex flex-col gap-1.5">`;  
+          practices.forEach(p => {  
+            const pHits = p.logs.filter(Boolean).length;  
+            const pRate = ((pHits / p.targetCount) * 100).toFixed(1);  
+            practiceHtml += `  
+              <div class="flex items-center justify-between text-xs bg-slate-950/70 px-2.5 py-1.5 rounded-lg">  
+                <div class="flex items-center gap-1.5">  
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-black">練習</span>  
+                  <span class="font-bold text-slate-200">${formatPinsLabel(p.targetPins)}</span>  
+                </div>  
+                <div class="flex items-center gap-2">  
+                  <span class="font-black text-emerald-400">${pRate}% <span class="text-slate-400 font-normal">(${pHits}/${p.targetCount})</span></span>  
+                  <button type="button" data-del-p="${p.id}" class="del-p-btn text-slate-500 hover:text-rose-400 p-1" title="削除">✕</button>  
+                </div>  
+              </div>  
+            `;  
+          });  
+          practiceHtml += `</div>`;  
+        }  
+  
+        card.innerHTML = `${gameSummaryHtml}${practiceHtml}`;  
+        container.appendChild(card);  
+      });  
+  
+      container.querySelectorAll('.del-p-btn').forEach(btn => {  
+        btn.addEventListener('click', () => {  
+          const id = btn.getAttribute('data-del-p');  
+          appData.practiceRecords = appData.practiceRecords.filter(p => p.id !== id);  
+          saveData();  
+          renderHistoryAndAnalytics();  
+          showToast('練習記録を削除しました');  
+        });  
+      });  
+    }  
+  
+    // ============================================================================  
+    // 画面切り替え & イベントリスナー登録  
+    // ============================================================================  
+  
+    function switchTab(tabName) {  
+      currentTab = tabName;  
+      const tabs = ['home', 'game', 'practice', 'history'];  
+      tabs.forEach(t => {  
+        const el = document.getElementById(`tab-${t}`);  
+        if (t === tabName) {  
+          el.classList.remove('hidden');  
+          el.classList.add('flex');  
+        } else {  
+          el.classList.add('hidden');  
+          el.classList.remove('flex');  
+        }  
+      });  
+  
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {  
+        const t = btn.getAttribute('data-tab');  
+        if (t === tabName) {  
+          btn.className = 'nav-tab-btn flex flex-col items-center justify-center py-2 rounded-xl text-sky-400 bg-sky-500/10 transition';  
+          btn.querySelector('span').classList.add('font-black');  
+        } else {  
+          btn.className = 'nav-tab-btn flex flex-col items-center justify-center py-2 rounded-xl text-slate-400 hover:text-slate-200 transition';  
+          btn.querySelector('span').classList.remove('font-black');  
+        }  
+      });  
+  
+      if (tabName === 'home') updateHomeUI();  
+      if (tabName === 'game') updateGameUI();  
+      if (tabName === 'practice' && !activePractice) updatePracticeSetupUI();  
+      if (tabName === 'history') renderHistoryAndAnalytics();  
+      window.scrollTo({ top: 0, behavior: 'smooth' });  
+    }  
+  
+    function initApp() {  
+      loadData();  
+  
+      // 下部ナビゲーションタブ  
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {  
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));  
+      });  
+  
+      // 目次カード＆「＜ 目次へ」ボタン  
+      document.querySelectorAll('[data-go-tab]').forEach(btn => {  
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-go-tab')));  
+      });  
+  
+      // スプリット除外トグル（通常・履歴で連動）  
+      const handleSplitToggle = (checked) => {  
+        appData.settings.excludeSplit = checked;  
+        saveData();  
+        updateHomeUI();  
+        updateGameUI();  
+        if (currentTab === 'history') renderHistoryAndAnalytics();  
+      };  
+      document.getElementById('game-exclude-split').addEventListener('change', (e) => handleSplitToggle(e.target.checked));  
+      document.getElementById('history-exclude-split').addEventListener('change', (e) => handleSplitToggle(e.target.checked));  
+  
+      // 通常記録：手動スプリットトグル  
+      document.getElementById('btn-toggle-manual-split').addEventListener('click', () => {  
+        const selectedArr = Array.from(gameSelectedPins).sort((a, b) => a - b);  
+        if (selectedArr.length < 2) return;  
+        const curr = getEffectiveCurrentSplit(selectedArr);  
+        manualSplitOverride = !curr;  
+        updateGameUI();  
+      });  
+  
+      // 通常記録：プリセットボタン  
+      document.querySelectorAll('.preset-btn').forEach(btn => {  
+        btn.addEventListener('click', () => {  
+          const pins = btn.getAttribute('data-preset').split(',').map(Number);  
+          gameSelectedPins = new Set(pins);  
+          manualSplitOverride = null;  
+          updateGameUI();  
+        });  
+      });  
+  
+      // 通常記録：クリアボタン  
+      document.getElementById('game-clear-pins').addEventListener('click', () => {  
+        gameSelectedPins.clear();  
+        manualSplitOverride = null;  
+        updateGameUI();  
+      });  
+  
+      // 通常記録：○ / ✖︎ 記録ボタン  
+      document.getElementById('btn-spare-success').addEventListener('click', () => recordGameSpare(true));  
+      document.getElementById('btn-spare-miss').addEventListener('click', () => recordGameSpare(false));  
+  
+      // 通常記録：直前取り消し（Undo）  
+      document.getElementById('btn-game-undo').addEventListener('click', () => {  
+        const todayStr = getLocalDateStr();  
+        for (let i = appData.gameRecords.length - 1; i >= 0; i--) {  
+          if (appData.gameRecords[i].dateStr === todayStr) {  
+            const removed = appData.gameRecords.splice(i, 1)[0];  
+            saveData();  
+            updateGameUI();  
+            showToast(`取り消し: ${formatPinsLabel(removed.pins)}`);  
+            break;  
+          }  
+        }  
+      });  
+  
+      // 練習モード：プリセットピン  
+      document.querySelectorAll('.p-preset-btn').forEach(btn => {  
+        btn.addEventListener('click', () => {  
+          const pins = btn.getAttribute('data-p-preset').split(',').map(Number);  
+          practiceTargetPins = new Set(pins);  
+          updatePracticeSetupUI();  
+        });  
+      });  
+  
+      // 練習モード：試行回数ボタン  
+      document.querySelectorAll('.p-count-btn').forEach(btn => {  
+        btn.addEventListener('click', () => {  
+          practiceTargetCount = Number(btn.getAttribute('data-count'));  
+          document.getElementById('practice-custom-count').value = practiceTargetCount;  
+          updatePracticeSetupUI();  
+        });  
+      });  
+  
+      document.getElementById('practice-custom-count').addEventListener('input', (e) => {  
+        const v = Number(e.target.value);  
+        if (v >= 1 && v <= 200) {  
+          practiceTargetCount = v;  
+          updatePracticeSetupUI();  
+        }  
+      });  
+  
+      // 練習モード：開始・投球・戻す・終了・リトライ  
+      document.getElementById('btn-start-practice').addEventListener('click', startPracticeSession);  
+      document.getElementById('btn-practice-hit').addEventListener('click', () => recordPracticeBall(true));  
+      document.getElementById('btn-practice-miss').addEventListener('click', () => recordPracticeBall(false));  
+  
+      document.getElementById('btn-practice-undo').addEventListener('click', () => {  
+        if (activePractice && activePractice.logs.length > 0) {  
+          activePractice.logs.pop();  
+          updatePracticeActiveUI();  
+          showToast('1球戻しました');  
+        }  
+      });  
+  
+      document.getElementById('btn-practice-abort').addEventListener('click', () => {  
+        if (!activePractice) return;  
+        if (activePractice.logs.length === 0) {  
+          activePractice = null;  
+          document.getElementById('practice-active-view').classList.add('hidden');  
+          document.getElementById('practice-setup-view').classList.remove('hidden');  
+          return;  
+        }  
+        showConfirm(  
+          '練習を終了して保存しますか？',  
+          `現在までの ${activePractice.logs.length} 球分の記録を履歴に保存して終了します。`,  
+          () => finishPracticeSession()  
+        );  
+      });  
+  
+      document.getElementById('btn-practice-retry').addEventListener('click', startPracticeSession);  
+      document.getElementById('btn-practice-back-setup').addEventListener('click', () => {  
+        document.getElementById('practice-result-view').classList.add('hidden');  
+        document.getElementById('practice-result-view').classList.remove('flex');  
+        document.getElementById('practice-setup-view').classList.remove('hidden');  
+        updatePracticeSetupUI();  
+      });  
+  
+      // 分析画面：ピンソート切り替え  
+      document.getElementById('sort-pin-freq').addEventListener('click', () => {  
+        pinSortMode = 'freq';  
+        document.getElementById('sort-pin-freq').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-800 text-sky-400 transition';  
+        document.getElementById('sort-pin-weak').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 transition';  
+        renderHistoryAndAnalytics();  
+      });  
+  
+      document.getElementById('sort-pin-weak').addEventListener('click', () => {  
+        pinSortMode = 'weak';  
+        document.getElementById('sort-pin-weak').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold bg-slate-800 text-rose-400 transition';  
+        document.getElementById('sort-pin-freq').className = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-400 transition';  
+        renderHistoryAndAnalytics();  
+      });  
+  
+      // 分析画面：日別履歴フィルター切り替え  
+      document.querySelectorAll('.hist-filter-btn').forEach(btn => {  
+        btn.addEventListener('click', () => {  
+          historyFilterMode = btn.getAttribute('data-hist-filter');  
+          document.querySelectorAll('.hist-filter-btn').forEach(b => {  
+            if (b.getAttribute('data-hist-filter') === historyFilterMode) {  
+              b.className = 'hist-filter-btn px-2 py-1 rounded-md text-[10px] font-bold bg-slate-800 text-sky-400 transition';  
+            } else {  
+              b.className = 'hist-filter-btn px-2 py-1 rounded-md text-[10px] font-bold text-slate-400 transition';  
+            }  
+          });  
+          renderHistoryAndAnalytics();  
+        });  
+      });  
+  
+      // バックアップ：クリップボードコピー  
+      document.getElementById('btn-export-copy').addEventListener('click', () => {  
+        const jsonStr = JSON.stringify(appData, null, 2);  
+        const ta = document.createElement('textarea');  
+        ta.value = jsonStr;  
+        ta.style.position = 'fixed';  
+        ta.style.opacity = '0';  
+        document.body.appendChild(ta);  
+        ta.select();  
+        try {  
+          document.execCommand('copy');  
+          showToast('バックアップJSONをクリップボードにコピーしました', 'success');  
+        } catch (err) {  
+          showToast('コピーに失敗しました', 'error');  
+        }  
+        document.body.removeChild(ta);  
+      });  
+  
+      // バックアップ：JSONファイルダウンロード  
+      document.getElementById('btn-export-download').addEventListener('click', () => {  
+        const jsonStr = JSON.stringify(appData, null, 2);  
+        const blob = new Blob([jsonStr], { type: 'application/json' });  
+        const url = URL.createObjectURL(blob);  
+        const a = document.createElement('a');  
+        a.href = url;  
+        a.download = `bowlnote_backup_${getLocalDateStr()}.json`;  
+        document.body.appendChild(a);  
+        a.click();  
+        document.body.removeChild(a);  
+        URL.revokeObjectURL(url);  
+        showToast('バックアップファイルを保存しました', 'success');  
+      });  
+  
+      // バックアップ：CSVファイル出力  
+      document.getElementById('btn-export-csv').addEventListener('click', () => {  
+        const lines = ['種別,日付,ゲーム,残りピン/対象ピン,スプリット,結果/成功数,試行数'];  
+        appData.gameRecords.forEach(r => {  
+          lines.push(`通常,${r.dateStr},${r.gameNum ? r.gameNum + 'G' : '-'},"${r.pins.join('-')}",${r.isSplit ? 'SPLIT' : '-'},${r.covered ? '○' : '✖︎'},1`);  
+        });  
+        appData.practiceRecords.forEach(p => {  
+          const hits = p.logs.filter(Boolean).length;  
+          lines.push(`練習,${p.dateStr},-,"${p.targetPins.join('-')}",-,${hits},${p.targetCount}`);  
+        });  
+        const bom = '\uFEFF';  
+        const blob = new Blob([bom + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });  
+        const url = URL.createObjectURL(blob);  
+        const a = document.createElement('a');  
+        a.href = url;  
+        a.download = `bowlnote_records_${getLocalDateStr()}.csv`;  
+        document.body.appendChild(a);  
+        a.click();  
+        document.body.removeChild(a);  
+        URL.revokeObjectURL(url);  
+        showToast('CSVファイルを出力しました', 'success');  
+      });  
+  
+      // バックアップ：JSON読み込み復元  
+      document.getElementById('input-import-file').addEventListener('change', (e) => {  
+        const file = e.target.files[0];  
+        if (!file) return;  
+        const reader = new FileReader();  
+        reader.onload = (ev) => {  
+          try {  
+            const parsed = JSON.parse(ev.target.result);  
+            if (!Array.isArray(parsed.gameRecords) || !Array.isArray(parsed.practiceRecords)) {  
+              throw new Error('Invalid format');  
+            }  
+            showConfirm(  
+              'データを復元しますか？',  
+              `現在のデータを上書きして、バックアップファイル（通常 ${parsed.gameRecords.length}件 / 練習 ${parsed.practiceRecords.length}件）を読み込みます。`,  
+              () => {  
+                appData.gameRecords = parsed.gameRecords;  
+                appData.practiceRecords = parsed.practiceRecords;  
+                if (parsed.settings) appData.settings = parsed.settings;  
+                saveData();  
+                updateHomeUI();  
+                updateGameUI();  
+                renderHistoryAndAnalytics();  
+                showToast('データの復元が完了しました', 'success');  
+              }  
+            );  
+          } catch (err) {  
+            showToast('不正なJSONファイルです', 'error');  
+          }  
+          e.target.value = '';  
+        };  
+        reader.readAsText(file);  
+      });  
+  
+      // 全データ初期化  
+      document.getElementById('btn-reset-all').addEventListener('click', () => {  
+        showConfirm(  
+          '全データを初期化しますか？',  
+          'これまでの通常記録と練習履歴がすべて削除されます。この操作は元に戻せません。',  
+          () => {  
+            appData.gameRecords = [];  
+            appData.practiceRecords = [];  
+            saveData();  
+            updateHomeUI();  
+            updateGameUI();  
+            renderHistoryAndAnalytics();  
+            showToast('すべてのデータを初期化しました', 'info');  
+          }  
+        );  
+      });  
+  
+      // 初期画面として「目次ページ（home）」を表示  
+      switchTab('home');  
+    }  
+  
+    window.addEventListener('DOMContentLoaded', initApp);  
+  </script>  
+</body>  
+</html>  
